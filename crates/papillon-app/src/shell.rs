@@ -6,6 +6,7 @@ use crate::{
     mail::{Compose, Load, Thread},
     screens::{self, grades::Order},
     state::{AppState, Detail, Page},
+    update::Progress,
 };
 use gpui::{prelude::*, *};
 use papillon_core::{
@@ -15,7 +16,10 @@ use papillon_core::{
     model::{File, Section},
     settings::{Settings, Wallpaper},
 };
-use papillon_services::sync::Sync;
+use papillon_services::{
+    sync::Sync,
+    update::{Release, Updater},
+};
 use papillon_store::Store;
 use papillon_ui::{
     BOLD, FieldEvent, MEDIUM, TextField, Theme, alpha, assets::icon, bind_text_keys, card, hsla, mesh, motion::SPRING,
@@ -81,6 +85,11 @@ pub struct Shell {
     pub accounts_open: bool,
     /// Accès au réseau et au trousseau. Absent dans les essais et les captures.
     pub sync: Option<Arc<Sync>>,
+    /// Recherche de nouvelles versions. Absente dans les essais et les captures.
+    pub updater: Option<Arc<Updater>>,
+    /// Version plus récente que celle-ci.
+    pub release: Option<Release>,
+    pub progress: Progress,
     /// Dossier des données de l'appli.
     pub folder: Option<PathBuf>,
     /// Où vont les pièces jointes ouvertes.
@@ -169,6 +178,9 @@ impl Shell {
         let first = state.accounts.is_empty().then(|| Connection::new(ServiceKind::Pronote, None));
         Self {
             sync: None,
+            updater: None,
+            release: None,
+            progress: Progress::default(),
             folder: None,
             downloads: None,
             connection: first,
@@ -493,6 +505,7 @@ impl Shell {
                     .child(div().h(px(10.0)).flex_none())
                     .children(more.into_iter().map(|s| self.nav_item(s, t, cx))),
             )
+            .children(self.update_button("maj", t, cx).map(|b| div().flex_none().px(px(6.0)).py(px(6.0)).child(b)))
             .children(self.freshness(t, cx))
             .child(self.account_button(t, cx))
     }

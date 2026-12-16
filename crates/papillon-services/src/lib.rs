@@ -3,6 +3,7 @@
 pub mod demo;
 pub mod menu;
 pub mod sync;
+pub mod update;
 
 pub use papillon_alise::{AliseError, Pages};
 pub use papillon_ent as ent;

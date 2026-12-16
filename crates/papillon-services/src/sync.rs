@@ -186,6 +186,11 @@ impl Sync {
         Self::new(Secrets::system(), || Box::new(papillon_pronote::Web::default()), papillon_alise::Web)
     }
 
+    /// Aucun échange n'est en cours, donc aucun jeton n'est en train de changer.
+    pub fn idle(&self) -> bool {
+        lock(&self.running).is_empty()
+    }
+
     fn begin(&self, service: &str) -> Option<Running<'_>> {
         lock(&self.running).insert(service.into()).then(|| Running(self, service.into()))
     }

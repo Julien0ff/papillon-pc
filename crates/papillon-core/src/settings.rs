@@ -195,6 +195,8 @@ pub struct Settings {
     pub font: FontChoice,
     pub reduce_motion: bool,
     pub grade_scale: GradeScale,
+    /// Installer les nouvelles versions de l'appli à l'ouverture.
+    pub auto_update: bool,
     pub active_account: String,
     pub accounts: BTreeMap<String, AccountSettings>,
 }

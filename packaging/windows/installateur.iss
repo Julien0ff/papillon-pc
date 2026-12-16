@@ -43,3 +43,11 @@ Name: "{autodesktop}\Papillon PC"; Filename: "{app}\papillon-pc.exe"; Tasks: bur
 
 [Run]
 Filename: "{app}\papillon-pc.exe"; Description: "{cm:LaunchProgram,Papillon PC}"; Flags: nowait postinstall skipifsilent
+; Après une mise à jour lancée par l'appli
+Filename: "{app}\papillon-pc.exe"; Flags: nowait; Check: Relance
+
+[Code]
+function Relance: Boolean;
+begin
+  Result := WizardSilent and (ExpandConstant('{param:RELANCE|0}') = '1');
+end;

@@ -243,3 +243,112 @@ fn messages_lus_repondus_et_jetes(cx: &mut TestAppContext) {
     assert_eq!((after.len(), after[0].title.as_str()), (1, before[1].title.as_str()));
     app.shell.update(app.cx, |s, _| assert!(s.thread.is_none()));
 }
+
+/// Une version 0.3.0 publiée, dont l'installateur pose un fichier dans le dossier personnel.
+#[cfg(target_os = "linux")]
+mod mise_a_jour {
+    use super::*;
+    use papillon_app::update::Progress;
+    use papillon_services::update::{Updater, Web};
+    use sha2::{Digest, Sha256};
+    use std::{path::Path, process::Command, time::Duration};
+
+    struct GitHub(Vec<u8>);
+
+    impl Web for GitHub {
+        fn get(&self, url: &str) -> Result<Option<Vec<u8>>, String> {
+            if !url.contains("api.github.com") {
+                return Ok(Some(self.0.clone()));
+            }
+            let page = "https://github.com/Julien0ff/papillon-pc/releases/";
+            let name = "papillon-pc-0.3.0-linux-x86_64.tar.gz";
+            let digest: String = Sha256::digest(&self.0).iter().map(|b| format!("{b:02x}")).collect();
+            let asset = serde_json::json!({
+                "name": name,
+                "browser_download_url": format!("{page}download/v0.3.0/{name}"),
+                "digest": format!("sha256:{digest}"),
+            });
+            let answer = serde_json::json!({
+                "tag_name": "v0.3.0", "html_url": format!("{page}tag/v0.3.0"), "assets": [asset],
+            });
+            Ok(Some(answer.to_string().into_bytes()))
+        }
+    }
+
+    fn prepare(app: &mut App, program: &Path) {
+        let dir = app.path.with_file_name("source");
+        std::fs::create_dir_all(dir.join("papillon")).unwrap();
+        let script = "mkdir -p \"$HOME/.local/bin\" && echo neuf > \"$HOME/.local/bin/papillon-pc\"";
+        std::fs::write(dir.join("papillon/installer.sh"), script).unwrap();
+        let mut tar = Command::new("tar");
+        tar.arg("-czf").arg(dir.join("a.tar.gz")).arg("-C").arg(&dir).arg("papillon");
+        assert!(tar.status().unwrap().success());
+        let web = GitHub(std::fs::read(dir.join("a.tar.gz")).unwrap());
+        let home = app.path.with_file_name("maison");
+        let updater = Updater::new(web, "0.2.0", program.into(), home);
+        let folder = app.path.with_file_name("donnees");
+        app.shell.update(app.cx, |s, _| (s.updater, s.folder) = (Some(Arc::new(updater)), Some(folder)));
+    }
+
+    #[gpui::test]
+    fn bouton_puis_redemarrage(cx: &mut TestAppContext) {
+        let mut app = open(cx, Server::new("Secret"));
+        let program = app.path.with_file_name("maison").join(".local/bin/papillon-pc");
+        prepare(&mut app, &program);
+        let mut restart = app.cx.expect_restart();
+        app.shell.update(app.cx, |s, cx| s.check_update(false, cx));
+        app.cx.run_until_parked();
+        app.shell.update(app.cx, |s, _| assert_eq!(s.release.as_ref().unwrap().version, "0.3.0"));
+        assert!(!program.exists(), "sans l'option, rien ne s'installe sans clic");
+        app.shell.update(app.cx, |s, cx| s.update_now(false, cx));
+        app.cx.run_until_parked();
+        assert_eq!(std::fs::read_to_string(&program).unwrap(), "neuf\n");
+        assert_eq!(restart.try_recv().unwrap().unwrap().0, Some(program));
+    }
+
+    #[gpui::test]
+    fn a_l_ouverture_sans_couper_un_texte_ni_tourner_en_rond(cx: &mut TestAppContext) {
+        let mut app = open(cx, Server::new("Secret"));
+        let program = app.path.with_file_name("maison").join(".local/bin/papillon-pc");
+        prepare(&mut app, &program);
+        let mut restart = app.cx.expect_restart();
+        app.shell.update(app.cx, |s, cx| {
+            s.change(cx, |s| s.settings.auto_update = true);
+            s.reply.update(cx, |f, cx| f.set_text("Bonjour", cx));
+            s.check_update(false, cx);
+        });
+        app.cx.run_until_parked();
+        app.shell.update(app.cx, |s, cx| {
+            assert!(matches!(s.progress, Progress::Working(step) if step.contains("écrire")));
+            s.reply.update(cx, |f, cx| f.set_text("", cx));
+        });
+        app.cx.executor().advance_clock(Duration::from_secs(1));
+        app.cx.run_until_parked();
+        assert_eq!(restart.try_recv().unwrap().unwrap().0, Some(program.clone()));
+
+        // Relancée avec l'ancienne version : elle propose, mais n'insiste pas
+        std::fs::remove_file(&program).unwrap();
+        app.shell.update(app.cx, |s, cx| {
+            s.progress = Progress::Idle;
+            s.check_update(false, cx);
+        });
+        app.cx.run_until_parked();
+        assert!(!program.exists());
+        app.shell.update(app.cx, |s, _| assert!(s.release.is_some()));
+    }
+
+    #[gpui::test]
+    fn paquet_du_systeme_ouvre_la_page(cx: &mut TestAppContext) {
+        let mut app = open(cx, Server::new("Secret"));
+        prepare(&mut app, Path::new("/usr/bin/papillon-pc"));
+        app.shell.update(app.cx, |s, cx| {
+            s.change(cx, |s| s.settings.auto_update = true);
+            s.check_update(false, cx);
+        });
+        app.cx.run_until_parked();
+        assert_eq!(app.cx.opened_url(), None);
+        app.shell.update(app.cx, |s, cx| s.update_now(false, cx));
+        let page = "https://github.com/Julien0ff/papillon-pc/releases/tag/v0.3.0";
+        assert_eq!(app.cx.opened_url().as_deref(), Some(page));
+    }
+}

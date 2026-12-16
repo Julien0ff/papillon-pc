@@ -21,6 +21,21 @@ jobs:
           $version = [regex]::Match((Get-Content Cargo.toml -Raw), '(?m)^version = "(.+?)"').Groups[1].Value
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DVersion=$version" packaging\windows\installateur.iss
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Installer, lancer, puis mettre à jour
+        shell: pwsh
+        run: |
+          $setup = (Get-Item dist\*.exe).FullName
+          $program = "$env:LOCALAPPDATA\Programs\Papillon PC\papillon-pc.exe"
+          Start-Process $setup '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
+          if (Get-Process papillon-pc -ErrorAction SilentlyContinue) { throw "lancée sans l'avoir demandé" }
+          $app = Start-Process $program -PassThru
+          Start-Sleep 15
+          if ($app.HasExited) { throw "l'appli s'est fermée, code $($app.ExitCode)" }
+          "Fenêtre : $((Get-Process -Id $app.Id).MainWindowTitle)"
+          Stop-Process -Id $app.Id
+          Start-Process $setup '/SILENT','/SUPPRESSMSGBOXES','/NORESTART','/CLOSEAPPLICATIONS','/RELANCE=1' -Wait
+          Start-Sleep 5
+          Get-Process papillon-pc | Stop-Process
       - uses: actions/upload-artifact@v7
         with: { name: windows, path: dist/*, if-no-files-found: error }
   linux:

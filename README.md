@@ -17,6 +17,7 @@ Papillon PC reprend les idées et l'apparence de [Papillon](https://github.com/P
 - **Tâches** : une semaine à la fois, rangée par jour. Un devoir posté plusieurs fois n'apparaît qu'une fois, et le cocher met Pronote à jour.
 - **Notes, absences, actualités, messages** : lire, répondre, écrire, ouvrir les pièces jointes et les liens.
 - **Cantine** : le solde Alise par l'ENT, et le PDF du menu trouvé sur le site de l'établissement.
+- **Mises à jour** : un bouton apparaît dès qu'une version sort, et une option l'installe à l'ouverture.
 - **Plusieurs comptes**, chacun avec sa cantine, son fond, ses matières et ses rubriques.
 
 | | |
@@ -62,6 +63,10 @@ Avec l'archive, il faut aussi `webkit2gtk-4.1`. `installer.sh --supprimer` retir
 
 **macOS** (puce Apple) : ouvre le `.dmg` et glisse l'application dans Applications. Elle n'est pas signée par Apple : au premier lancement, autorise-la dans Réglages Système, Confidentialité et sécurité.
 
+### Mises à jour
+
+L'application s'installe elle-même sous Windows et avec l'archive Linux, après avoir vérifié l'empreinte du fichier. Avec un paquet `.deb`, `.rpm` ou Arch, et sur Mac, elle ouvre la page de téléchargement. Elle ne voit les versions que si ce dépôt est public.
+
 ### Depuis les sources
 
 Avec [rustup](https://rustup.rs), la bonne version de Rust s'installe toute seule.
@@ -76,7 +81,7 @@ cargo run --release -p papillon-app
 - Le jeton donné par Pronote et la session d'Alise vont dans le trousseau de ton système, jamais dans un fichier.
 - Tes cours, notes et messages sont gardés sur ton ordinateur, dans un dossier réservé à ton utilisateur.
 - Les pièces jointes ouvertes sont enregistrées dans `Téléchargements/Papillon PC`.
-- L'application parle à ton ENT, à ton Pronote et à Alise, et au site de ton établissement si tu y as relié le menu. Rien d'autre.
+- L'application parle à ton ENT, à ton Pronote et à Alise, et au site de ton établissement si tu y as relié le menu. À l'ouverture, elle demande aussi à GitHub s'il existe une nouvelle version.
 
 ## Raccourcis
 

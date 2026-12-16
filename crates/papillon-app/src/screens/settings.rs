@@ -3,6 +3,7 @@
 use crate::{
     live::Removal,
     shell::{Shell, name_and_class, section_icon},
+    update::Progress,
 };
 use gpui::{prelude::*, *};
 use papillon_core::{
@@ -48,6 +49,7 @@ pub fn render(shell: &mut Shell, t: &Theme, cx: &mut Context<Shell>) -> impl Int
         .child(sections(shell, t, cx))
         .child(account(shell, t, cx))
         .child(menu(shell, t, cx))
+        .child(updates(shell, t, cx))
         .child(about(t))
 }
 
@@ -221,6 +223,7 @@ impl ToggleRow {
             .child(
                 div()
                     .flex_1()
+                    .min_w_0()
                     .child(label(self.name))
                     .child(text(15.0, MEDIUM).text_color(self.secondary).child(self.hint)),
             )
@@ -430,6 +433,29 @@ fn menu(shell: &Shell, t: &Theme, cx: &mut Context<Shell>) -> Div {
     )
 }
 
+fn updates(shell: &Shell, t: &Theme, cx: &mut Context<Shell>) -> Div {
+    let hint = match &shell.progress {
+        Progress::Checked(text) | Progress::Failed(text) => text.to_string(),
+        Progress::Checking => "Recherche…".to_owned(),
+        Progress::Idle | Progress::Working(_) => {
+            concat!("Tu as la version ", env!("CARGO_PKG_VERSION"), ".").to_owned()
+        }
+    };
+    let name = "Mettre à jour à l'ouverture";
+    let detail = "Une nouvelle version s'installe au lancement, puis Papillon se rouvre. \
+                  Avec un paquet Linux ou sur Mac, Papillon te prévient seulement.";
+    group("Mises à jour", &hint, t)
+        .child(toggle_row(name, detail, "maj-auto", shell.state.settings.auto_update, t).on_click(
+            cx.listener(|this, _, _, cx| this.change(cx, |s| s.settings.auto_update = !s.settings.auto_update)),
+        ))
+        .child(
+            wrap().children(shell.update_button("maj-reglages", t, cx)).child(
+                pill("chercher-maj", None, "Chercher maintenant", false, t)
+                    .on_click(cx.listener(|this, _, _, cx| this.check_update(true, cx))),
+            ),
+        )
+}
+
 fn about(t: &Theme) -> Div {
     group(
         "À propos",
@@ -446,6 +472,7 @@ fn about(t: &Theme) -> Div {
         "Version PC non officielle, d'après Papillon, l'appli scolaire libre. \
              Tes données restent sur cet ordinateur : Papillon PC ne parle qu'à Pronote, à Alise, à ton ENT \
              et au site de ton établissement si tu y as relié le menu. \
+             À l'ouverture, il demande aussi à GitHub s'il existe une nouvelle version. \
              La lecture de Pronote vient des projets libellule et pawnote-lts.",
     ))
 }

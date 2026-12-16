@@ -8,5 +8,6 @@ pub mod photo;
 pub mod screens;
 pub mod shell;
 pub mod state;
+pub mod update;
 
 pub use papillon_core::dates;

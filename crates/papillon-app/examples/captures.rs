@@ -8,6 +8,7 @@ use papillon_app::{
     mail::Load,
     shell::Shell,
     state::{AppState, Detail, Page},
+    update::Progress,
 };
 use papillon_core::{
     account::ServiceKind,
@@ -16,6 +17,7 @@ use papillon_core::{
     settings::{Accent, Settings, ThemeMode, Wallpaper},
 };
 use papillon_services::demo;
+use papillon_services::update::{Asset, Release};
 use papillon_ui::assets::{Assets, load_fonts};
 use std::{path::PathBuf, sync::Arc, time::Duration};
 
@@ -155,6 +157,17 @@ fn main() -> anyhow::Result<()> {
                 let file = |n: &str| File { name: n.into(), url: Some("https://lycee.exemple.fr/menu.pdf".into()) };
                 let found = vec![file("Menu du 14 au 18 décembre"), file("Menu du 7 au 11 décembre")];
                 s.menus = Some(("https://lycee.exemple.fr/cantine".into(), Load::Ready(found)));
+            }),
+        ),
+        (
+            "mise-a-jour",
+            light.clone(),
+            (1440., 2700.),
+            Box::new(|s| {
+                s.state.go(Page::Settings);
+                let asset = Some(Asset { url: String::new(), sha256: String::new() });
+                s.release = Some(Release { version: "0.3.0".into(), page: String::new(), asset });
+                s.progress = Progress::Checked("La version 0.3.0 est disponible.".into());
             }),
         ),
         ("absences", light.clone(), (1440., 900.), Box::new(move |s| s.state.go(page(Section::Absences)))),

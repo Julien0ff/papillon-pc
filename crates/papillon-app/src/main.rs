@@ -11,7 +11,7 @@ use papillon_app::{
     state::AppState,
 };
 use papillon_core::account::Account;
-use papillon_services::{ent, sync::Sync};
+use papillon_services::{ent, sync::Sync, update::Updater};
 use papillon_store::Store;
 use papillon_ui::assets::{Assets, load_fonts};
 use std::sync::Arc;
@@ -21,6 +21,7 @@ fn main() -> anyhow::Result<()> {
     if std::env::args().nth(1).as_deref() == Some(ent::ARGUMENT) {
         ent::show();
     }
+    let updater = Updater::real(env!("CARGO_PKG_VERSION")).map(Arc::new);
     let folder = dirs::data_dir().context("dossier de données introuvable")?.join("papillon-pc");
     let (store, recovered) = Store::open_or_recover(&folder.join("papillon.db"));
     let accounts: Vec<Account> = store.load(ACCOUNTS).unwrap_or_default();
@@ -63,9 +64,11 @@ fn main() -> anyhow::Result<()> {
             cx.new(|cx| {
                 let mut shell = Shell::new(state, Some(store), window, cx);
                 shell.sync = Some(Arc::new(Sync::real()));
+                shell.updater = updater;
                 shell.folder = Some(folder);
                 shell.downloads = dirs::download_dir().or_else(dirs::home_dir).map(|f| f.join("Papillon PC"));
                 shell.refresh(false, cx);
+                shell.check_update(false, cx);
                 if recovered {
                     shell.notice = Some("Tes réglages étaient illisibles. Papillon est reparti de zéro.".into());
                 }
