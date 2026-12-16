@@ -117,7 +117,7 @@ PAPILLON_FPS=1 cargo run --release -p papillon-app                           # j
 
 Les installateurs se fabriquent avec `packaging/linux/paquet.sh`, `packaging/macos/paquet.sh` et `packaging/windows/installateur.iss`, ou tous ensemble par l'action GitHub « Installateurs ».
 
-Pour publier une version : changer `version` dans `Cargo.toml`, puis envoyer l'étiquette du même numéro, par exemple `git tag v0.2.0 && git push origin v0.2.0`. GitHub fabrique les installateurs, essaie les paquets Linux et publie la release.
+Pour publier une version : changer `version` dans `Cargo.toml`, puis envoyer l'étiquette du même numéro, par exemple `git tag v0.2.1 && git push origin v0.2.1`. GitHub fabrique les installateurs, essaie les paquets Linux et publie la release.
 
 ## Licence et crédits
 
