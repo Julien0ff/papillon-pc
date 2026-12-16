@@ -1,0 +1,105 @@
+# Fabrique les installateurs. À la main : ils sont rangés avec l'exécution.
+# Sur une étiquette « v0.1.0 » : ils sont publiés dans une release.
+name: Installateurs
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --workspace
+      - run: cargo build --release -p papillon-app
+      - name: Installateur
+        shell: pwsh
+        run: |
+          $version = [regex]::Match((Get-Content Cargo.toml -Raw), '(?m)^version = "(.+?)"').Groups[1].Value
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DVersion=$version" packaging\windows\installateur.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v7
+        with: { name: windows, path: dist/*, if-no-files-found: error }
+  linux:
+    # La plus ancienne image proposée : le programme marche aussi sur les systèmes plus récents
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libxkbcommon-x11-dev libwayland-dev libdbus-1-dev libfontconfig-dev
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release -p papillon-app
+      - name: Paquets
+        run: |
+          go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.2
+          PATH="$(go env GOPATH)/bin:$PATH" packaging/linux/paquet.sh
+      - uses: actions/upload-artifact@v7
+        with: { name: linux, path: dist/*, if-no-files-found: error }
+  paquets:
+    # Chaque paquet s'installe et trouve toutes ses bibliothèques
+    needs: linux
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: "ubuntu:22.04", install: "apt-get update -qq && apt-get install -y -qq ./*.deb" }
+          - { image: "ubuntu:24.04", install: "apt-get update -qq && apt-get install -y -qq ./*.deb" }
+          - { image: "debian:12", install: "apt-get update -qq && apt-get install -y -qq ./*.deb" }
+          - { image: "debian:13", install: "apt-get update -qq && apt-get install -y -qq ./*.deb" }
+          - { image: "fedora:latest", install: "dnf install -y -q ./*.rpm" }
+          - { image: "opensuse/tumbleweed", install: "zypper -nq --no-gpg-checks install ./*.rpm" }
+          - { image: "archlinux:latest", install: "pacman -Syu --noconfirm && pacman -U --noconfirm ./*.pkg.tar.zst" }
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { name: linux, path: dist }
+      - name: ${{ matrix.image }}
+        env:
+          IMAGE: ${{ matrix.image }}
+          INSTALL: ${{ matrix.install }}
+        run: |
+          docker run --rm -e INSTALL -v "$PWD/dist:/dist:ro" -w /dist "$IMAGE" sh -ec '
+            export DEBIAN_FRONTEND=noninteractive
+            eval "$INSTALL" >/tmp/journal 2>&1 || { tail -40 /tmp/journal; exit 1; }
+            ldd /usr/bin/papillon-pc >/tmp/ldd 2>&1
+            if grep "not found" /tmp/ldd; then exit 1; fi
+            test -f /usr/share/applications/papillon-pc.desktop
+            echo "installé, aucune bibliothèque manquante"'
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release -p papillon-app
+      - run: packaging/macos/paquet.sh
+      - uses: actions/upload-artifact@v7
+        with: { name: macos, path: dist/*, if-no-files-found: error }
+  version:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, linux, paquets, macos]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { path: dist, merge-multiple: true }
+      - run: |
+          (cd dist && sha256sum -- * >SHA256SUMS.txt)
+          cat >notes.md <<'FIN'
+          | Système | Fichier |
+          | --- | --- |
+          | Windows 10 et 11 | `.exe` |
+          | Debian 12+, Ubuntu 22.04+, Mint | `.deb` |
+          | Fedora, openSUSE | `.rpm` |
+          | Arch, Manjaro, CachyOS | `.pkg.tar.zst` |
+          | Autre Linux (glibc 2.35+) | `.tar.gz`, puis `installer.sh` |
+          | Mac avec puce Apple | `.dmg` |
+
+          Les installateurs ne sont pas signés : Windows et macOS peuvent afficher un avertissement au premier lancement.
+          FIN
+          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --title "Papillon PC $TAG" --notes-file notes.md
+        env:
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}

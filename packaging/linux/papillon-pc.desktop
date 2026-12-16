@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Papillon PC
+Comment=Emploi du temps, devoirs, notes et messages
+Exec=papillon-pc
+Icon=papillon-pc
+Terminal=false
+Categories=Education;
+Keywords=Pronote;lycée;collège;devoirs;notes;
+StartupWMClass=papillon-pc

@@ -1,0 +1,37 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-only"
+publish = false
+authors = ["Foxy"]
+
+[workspace.dependencies]
+papillon-core = { path = "crates/papillon-core" }
+papillon-alise = { path = "crates/papillon-alise" }
+papillon-ent = { path = "crates/papillon-ent" }
+papillon-pronote = { path = "crates/papillon-pronote" }
+papillon-services = { path = "crates/papillon-services" }
+papillon-store = { path = "crates/papillon-store" }
+papillon-ui = { path = "crates/papillon-ui" }
+anyhow = "1"
+chrono = { version = "0.4", default-features = false, features = ["std", "clock", "serde"] }
+gpui = "0.3"
+gpui_platform = { version = "0.3", features = ["wayland", "x11"] }
+image = { version = "0.25", default-features = false }
+rusqlite = { version = "0.37", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+ureq = "3"
+
+[profile.dev.package."*"]
+opt-level = 1
+debug = false
+
+[profile.release]
+lto = "thin"
+strip = true

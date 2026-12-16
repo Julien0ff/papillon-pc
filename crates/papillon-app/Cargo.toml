@@ -1,0 +1,49 @@
+[package]
+name = "papillon-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+authors.workspace = true
+default-run = "papillon-pc"
+
+[[bin]]
+name = "papillon-pc"
+path = "src/main.rs"
+
+[features]
+# Rendu sans fenêtre, pour vérifier les écrans en images
+captures = ["gpui/test-support", "gpui_platform/test-support", "dep:gpui_renderer_wgpu"]
+
+[[example]]
+name = "captures"
+required-features = ["captures"]
+
+[dependencies]
+anyhow.workspace = true
+async-channel = "2.5.0"
+chrono.workspace = true
+dirs = "6"
+gpui.workspace = true
+gpui_platform.workspace = true
+gpui_renderer_wgpu = { version = "0.3", optional = true }
+image = { workspace = true, features = ["png", "jpeg", "webp", "gif", "bmp"] }
+papillon-core.workspace = true
+papillon-services.workspace = true
+papillon-store.workspace = true
+papillon-ui.workspace = true
+
+[dev-dependencies]
+# Pour le faux serveur PRONOTE, partagé avec papillon-pronote
+base64 = "0.23"
+flate2 = "1"
+hex = "0.4"
+papillon-pronote.workspace = true
+serde_json.workspace = true
+sha2 = "0.11"
+gpui = { workspace = true, features = ["test-support"] }
+tempfile = "3"
+
+# L'icône de l'exécutable ne se pose que depuis Windows
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
