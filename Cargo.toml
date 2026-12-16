@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "0.2.1"
+version = "0.3.0"
 edition = "2024"
 license = "GPL-3.0-only"
 publish = false
@@ -18,6 +18,7 @@ papillon-services = { path = "crates/papillon-services" }
 papillon-store = { path = "crates/papillon-store" }
 papillon-ui = { path = "crates/papillon-ui" }
 anyhow = "1"
+base64 = "0.23"
 chrono = { version = "0.4", default-features = false, features = ["std", "clock", "serde"] }
 gpui = "0.3"
 gpui_platform = { version = "0.3", features = ["wayland", "x11"] }

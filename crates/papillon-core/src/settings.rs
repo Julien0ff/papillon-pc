@@ -197,6 +197,8 @@ pub struct Settings {
     pub grade_scale: GradeScale,
     /// Installer les nouvelles versions de l'appli à l'ouverture.
     pub auto_update: bool,
+    /// Faire lire les images du menu par Groq. La clé est dans le trousseau, jamais ici.
+    pub read_menu: bool,
     pub active_account: String,
     pub accounts: BTreeMap<String, AccountSettings>,
 }

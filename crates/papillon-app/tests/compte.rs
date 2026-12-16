@@ -352,3 +352,30 @@ mod mise_a_jour {
         assert_eq!(app.cx.opened_url().as_deref(), Some(page));
     }
 }
+
+#[gpui::test]
+fn cle_groq_rangee_puis_retiree(cx: &mut TestAppContext) {
+    use papillon_services::groq::SECRET;
+    let App { shell, cx, .. } = open(cx, Server::new("Secret"));
+    let key = "gsk_abcdefghijklmnopqrstuvwxyz";
+    for (typed, kept) in [("bonjour", None), (key, Some(key))] {
+        shell.update(cx, |s, cx| {
+            s.groq_key.update(cx, |f, cx| f.set_text(typed, cx));
+            s.save_groq_key(cx);
+        });
+        cx.run_until_parked();
+        shell.update(cx, |s, cx| {
+            assert_eq!(s.sync.as_ref().unwrap().secrets.get(SECRET).unwrap().as_deref(), kept);
+            assert_eq!(s.state.settings.read_menu, kept.is_some());
+            // Elle ne va ni dans les réglages, ni à l'écran
+            assert!(!serde_json::to_string(&s.state.settings).unwrap().contains("gsk_"));
+            assert_eq!(s.groq_key.read(cx).text().is_empty(), kept.is_some());
+        });
+    }
+    shell.update(cx, |s, cx| s.remove_groq_key(cx));
+    cx.run_until_parked();
+    shell.update(cx, |s, _| {
+        assert_eq!(s.sync.as_ref().unwrap().secrets.get(SECRET).unwrap(), None);
+        assert!(!s.state.settings.read_menu);
+    });
+}

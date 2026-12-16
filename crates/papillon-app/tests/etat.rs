@@ -385,3 +385,15 @@ fn taches_a_soi_et_matiere_renommee() {
     s.rename_subject(&subject, " ");
     assert_eq!(s.subject(&subject).name, name);
 }
+
+#[test]
+fn menu_lu_sur_une_image() {
+    use papillon_core::canteen::{Day, Picture};
+    let page = "https://lycee.exemple.fr/cantine";
+    let mut s = with_homework(Vec::new());
+    let day = |d| Day { date: at(d, 0, 0).date(), lunch: vec![], dinner: vec![] };
+    s.canteen.add(page, Picture { hash: "a".into(), days: vec![day(11), day(15), day(16)] });
+    assert!(s.canteen_days().is_empty());
+    s.set_menu_page(Some(page.into()));
+    assert_eq!(s.canteen_days().len(), 2);
+}

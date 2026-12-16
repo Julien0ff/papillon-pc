@@ -17,7 +17,7 @@ Papillon PC reprend les idées et l'apparence de [Papillon](https://github.com/P
 - **Cours** : la semaine entière, les salles, les cours annulés ou modifiés.
 - **Tâches** : une semaine à la fois, rangée par jour. Un devoir posté plusieurs fois n'apparaît qu'une fois, et le cocher met Pronote à jour.
 - **Notes, absences, actualités, messages** : lire, répondre, écrire, ouvrir les pièces jointes et les liens.
-- **Cantine** : le solde Alise par l'ENT, et le PDF du menu trouvé sur le site de l'établissement.
+- **Cantine** : le solde Alise par l'ENT, et le menu trouvé sur le site de l'établissement. Si c'est une image, Papillon peut la lire et afficher les plats, avec une clé [Groq](https://console.groq.com/keys) gratuite à mettre dans les réglages.
 - **Mises à jour** : un bouton apparaît dès qu'une version sort, et une option l'installe à l'ouverture.
 - **Plusieurs comptes**, chacun avec sa cantine, son fond, ses matières et ses rubriques.
 
@@ -82,7 +82,7 @@ cargo run --release -p papillon-app
 - Le jeton donné par Pronote et la session d'Alise vont dans le trousseau de ton système, jamais dans un fichier.
 - Tes cours, notes et messages sont gardés sur ton ordinateur, dans un dossier réservé à ton utilisateur.
 - Les pièces jointes ouvertes sont enregistrées dans `Téléchargements/Papillon PC`.
-- L'application parle à ton ENT, à ton Pronote et à Alise, et au site de ton établissement si tu y as relié le menu. À l'ouverture, elle demande aussi à GitHub s'il existe une nouvelle version.
+- L'application parle à ton ENT, à ton Pronote et à Alise, et au site de ton établissement si tu y as relié le menu. Si tu actives la lecture du menu, l'image du menu (et elle seule) est envoyée à Groq avec ta clé, gardée dans le trousseau du système. À l'ouverture, elle demande aussi à GitHub s'il existe une nouvelle version.
 
 ## Raccourcis
 
@@ -117,7 +117,7 @@ PAPILLON_FPS=1 cargo run --release -p papillon-app                           # j
 
 Les installateurs se fabriquent avec `packaging/linux/paquet.sh`, `packaging/macos/paquet.sh` et `packaging/windows/installateur.iss`, ou tous ensemble par l'action GitHub « Installateurs ».
 
-Pour publier une version : changer `version` dans `Cargo.toml`, puis envoyer l'étiquette du même numéro, par exemple `git tag v0.2.1 && git push origin v0.2.1`. GitHub fabrique les installateurs, essaie les paquets Linux et publie la release.
+Pour publier une version : changer `version` dans `Cargo.toml`, puis envoyer l'étiquette du même numéro, par exemple `git tag v0.3.0 && git push origin v0.3.0`. GitHub fabrique les installateurs, essaie les paquets Linux et publie la release.
 
 ## Licence et crédits
 

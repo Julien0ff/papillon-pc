@@ -1,6 +1,7 @@
 //! Modèles et calculs de Papillon PC, sans interface ni réseau.
 
 pub mod account;
+pub mod canteen;
 pub mod color;
 pub mod dates;
 pub mod day;

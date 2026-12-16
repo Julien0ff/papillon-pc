@@ -12,6 +12,7 @@ use papillon_app::{
 };
 use papillon_core::{
     account::ServiceKind,
+    canteen::{Course, Day, Dish, Picture},
     color::Rgb,
     model::{File, Section},
     settings::{Accent, Settings, ThemeMode, Wallpaper},
@@ -20,6 +21,36 @@ use papillon_services::demo;
 use papillon_services::update::{Asset, Release};
 use papillon_ui::assets::{Assets, load_fonts};
 use std::{path::PathBuf, sync::Arc, time::Duration};
+
+/// Menu inventé, comme s'il avait été lu sur une image.
+fn canteen(s: &mut Shell) {
+    let site = "https://lycee.exemple.fr/cantine";
+    let dish = |course, name: &str, allergens: &str| Dish { course, name: name.into(), allergens: allergens.into() };
+    let day = |d| Day {
+        date: NaiveDate::from_ymd_opt(2026, 12, d).expect("date valide"),
+        lunch: vec![
+            dish(Course::Starter, "Carottes râpées au citron", "Moutarde"),
+            dish(Course::Starter, "Soupe de potiron", "Lait"),
+            dish(Course::Main, "Lasagnes aux légumes", "Gluten, lait, œufs"),
+            dish(Course::Main, "Filet de merlu, sauce à l'aneth", "Poisson, lait"),
+            dish(Course::Side, "Haricots verts", ""),
+            dish(Course::Side, "Riz pilaf", ""),
+            dish(Course::Dairy, "Yaourt nature", "Lait"),
+            dish(Course::Dessert, "Tarte aux pommes", "Gluten, œufs, lait"),
+            dish(Course::Dessert, "Clémentine", ""),
+        ],
+        dinner: if d == 18 {
+            vec![]
+        } else {
+            vec![dish(Course::Main, "Gratin de pâtes", "Gluten, lait"), dish(Course::Dessert, "Compote", "")]
+        },
+    };
+    s.state.set_menu_page(Some(site.into()));
+    s.state.settings.read_menu = true;
+    s.state.canteen.add(site, Picture { hash: "a".into(), days: (14..19).map(day).collect() });
+    let found = vec![File { name: "Image du menu".into(), url: Some("https://lycee.exemple.fr/menu.png".into()) }];
+    s.menus = Some((site.into(), Load::Ready(found)));
+}
 
 fn main() -> anyhow::Result<()> {
     let folder = PathBuf::from(std::env::args().nth(1).unwrap_or_else(|| "target/captures".into()));
@@ -159,6 +190,26 @@ fn main() -> anyhow::Result<()> {
                 s.menus = Some(("https://lycee.exemple.fr/cantine".into(), Load::Ready(found)));
             }),
         ),
+        (
+            "menu-image",
+            light.clone(),
+            (1440., 900.),
+            Box::new(move |s| {
+                canteen(s);
+                s.state.go(page(Section::Menu));
+            }),
+        ),
+        (
+            "menu-image-sombre",
+            dark.clone(),
+            (900., 1000.),
+            Box::new(move |s| {
+                canteen(s);
+                s.state.settings.read_menu = false;
+                s.state.go(page(Section::Menu));
+            }),
+        ),
+        ("accueil-menu", light.clone(), (1440., 900.), Box::new(canteen)),
         (
             "mise-a-jour",
             light.clone(),

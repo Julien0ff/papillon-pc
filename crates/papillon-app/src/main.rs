@@ -7,6 +7,7 @@ use gpui::{
 };
 use papillon_app::{
     live::{ACCOUNTS, cache_key},
+    screens::menu::CANTEEN,
     shell::{Shell, bind_keys},
     state::AppState,
 };
@@ -27,7 +28,8 @@ fn main() -> anyhow::Result<()> {
     let accounts: Vec<Account> = store.load(ACCOUNTS).unwrap_or_default();
     let services = accounts.iter().flat_map(|a| &a.services);
     let caches = services.filter_map(|s| Some((s.id.clone(), store.load(&cache_key(&s.id))?))).collect();
-    let state = AppState::new(store.load_settings(), accounts, caches, chrono::Local::now().naive_local());
+    let mut state = AppState::new(store.load_settings(), accounts, caches, chrono::Local::now().naive_local());
+    state.canteen = store.load(CANTEEN).unwrap_or_default();
 
     gpui_platform::application().with_assets(Assets).run(move |cx: &mut App| {
         if let Err(error) = load_fonts(cx) {
@@ -68,6 +70,7 @@ fn main() -> anyhow::Result<()> {
                 shell.folder = Some(folder);
                 shell.downloads = dirs::download_dir().or_else(dirs::home_dir).map(|f| f.join("Papillon PC"));
                 shell.refresh(false, cx);
+                shell.load_menus(false, cx);
                 shell.check_update(false, cx);
                 if recovered {
                     shell.notice = Some("Tes réglages étaient illisibles. Papillon est reparti de zéro.".into());

@@ -1,6 +1,7 @@
 //! Accès aux services scolaires, et leur mise à jour.
 
 pub mod demo;
+pub mod groq;
 pub mod menu;
 pub mod sync;
 pub mod update;

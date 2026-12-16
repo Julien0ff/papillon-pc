@@ -3,6 +3,7 @@
 use chrono::{Datelike, Days, NaiveDate, NaiveDateTime, TimeDelta};
 use papillon_core::{
     account::{Account, ServiceKind, ServiceLink},
+    canteen::{self, Canteen},
     color::Rgb,
     day::{DAY_END, DAY_START, DayState, day_state},
     model::{Course, Entry, File, Homework, Origin, SchoolData, Section, Subject, hour_of, stable_id},
@@ -46,6 +47,8 @@ pub struct AppState {
     twins: HashMap<String, String>,
     /// Dernières données connues de chaque vrai service.
     pub caches: HashMap<String, Cached>,
+    /// Menus de cantine lus sur des images.
+    pub canteen: Canteen,
     /// Compte vide, tant qu'aucun n'est ajouté.
     nobody: Account,
     current: usize,
@@ -86,6 +89,7 @@ impl AppState {
             trashed: HashSet::new(),
             twins: HashMap::new(),
             caches,
+            canteen: Canteen::default(),
             nobody: Account {
                 id: String::new(),
                 first_name: String::new(),
@@ -479,6 +483,12 @@ impl AppState {
             (entry.body, entry.files) = (body, files);
         }
         self.reload_data();
+    }
+
+    /// Jours du menu lus sur le site de l'établissement, à partir de cette semaine.
+    pub fn canteen_days(&self) -> Vec<&canteen::Day> {
+        let page = self.account_settings().menu_page;
+        page.map(|page| self.canteen.days(&page, self.today())).unwrap_or_default()
     }
 
     /// Page du site où se trouve le menu. Vide : aucune.

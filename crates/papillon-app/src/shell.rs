@@ -8,6 +8,7 @@ use crate::{
     state::{AppState, Detail, Page},
     update::Progress,
 };
+use chrono::NaiveDate;
 use gpui::{prelude::*, *};
 use papillon_core::{
     account::{Account, ServiceKind},
@@ -71,7 +72,14 @@ pub struct Shell {
     pub articles: HashMap<String, Load<()>>,
     /// Menus trouvés sur le site de l'établissement, avec la page où ils ont été cherchés.
     pub menus: Option<(String, Load<Vec<File>>)>,
+    /// Lecture des images du menu. `None` : rien à lire.
+    pub menu_reading: Option<Load<()>>,
+    /// Jour du menu choisi. `None` : aujourd'hui ou le prochain.
+    pub menu_day: Option<NaiveDate>,
+    /// Recherche de menu en cours : une plus ancienne s'arrête d'elle-même.
+    pub(crate) menu_run: usize,
     pub menu_page: Entity<TextField>,
+    pub groq_key: Entity<TextField>,
     /// Cadre que l'appli dessine autour de son contenu.
     pub frame: Frame,
     /// Montre la barre de titre même sans vraie fenêtre, pour les captures.
@@ -172,7 +180,8 @@ impl Shell {
             field.set_text(&page, cx);
             field
         });
-        for field in [&address, &pin, &rename, &task_text, &reply, &search, &subject, &letter, &menu_page] {
+        let groq_key = cx.new(|cx| TextField::new("Clé Groq", "", cx).masked().max_chars(200));
+        for field in [&address, &pin, &rename, &task_text, &reply, &search, &subject, &letter, &menu_page, &groq_key] {
             cx.subscribe(field, Self::field_changed).detach();
         }
         let first = state.accounts.is_empty().then(|| Connection::new(ServiceKind::Pronote, None));
@@ -210,7 +219,11 @@ impl Shell {
             reading: None,
             articles: HashMap::new(),
             menus: None,
+            menu_reading: None,
+            menu_day: None,
+            menu_run: 0,
             menu_page,
+            groq_key,
             frame: Frame::default(),
             show_bar: false,
             dragging: false,
@@ -242,6 +255,7 @@ impl Shell {
             FieldEvent::Submitted if field == self.reply => self.send_reply(cx),
             FieldEvent::Submitted if field == self.letter => self.send_letter(cx),
             FieldEvent::Submitted if field == self.menu_page => self.save_menu_page(cx),
+            FieldEvent::Submitted if field == self.groq_key => self.save_groq_key(cx),
             FieldEvent::Changed if field == self.search => cx.notify(),
             FieldEvent::Changed if field == self.rename => {
                 if let Some(id) = self.edited_subject.clone() {
@@ -319,7 +333,7 @@ impl Shell {
     /// Remet à zéro ce qui dépend du compte affiché.
     pub(crate) fn account_changed(&mut self, cx: &mut Context<Self>) {
         self.articles.clear();
-        self.menus = None;
+        self.forget_menus();
         let page = self.state.account_settings().menu_page.unwrap_or_default();
         self.menu_page.update(cx, |f, cx| f.set_text(&page, cx));
     }

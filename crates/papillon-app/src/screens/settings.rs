@@ -12,6 +12,7 @@ use papillon_core::{
     model::Section,
     settings::{Accent, FontChoice, GradeScale, ThemeMode, Wallpaper},
 };
+use papillon_services::groq;
 use papillon_ui::{
     BOLD, MEDIUM, SEMIBOLD, Theme, assets::icon, card, cover, hsla, pill, pressable, switch, text, text_field, title,
 };
@@ -414,7 +415,7 @@ fn menu(shell: &Shell, t: &Theme, cx: &mut Context<Shell>) -> Div {
     let known = shell.state.account_settings().menu_page.is_some();
     group(
         "Menu de la cantine",
-        "Ton établissement le met sur son site ? Colle l'adresse de la page : Papillon y cherche le PDF de la semaine.",
+        "Ton établissement le met sur son site ? Colle l'adresse de la page : Papillon y cherche le PDF ou l'image de la semaine.",
         t,
     )
     .child(div().max_w(px(620.0)).child(text_field(&shell.menu_page, t, cx)))
@@ -431,6 +432,48 @@ fn menu(shell: &Shell, t: &Theme, cx: &mut Context<Shell>) -> Div {
                 })))
             }),
     )
+    .child(reading(shell, t, cx))
+}
+
+/// Lecture des images du menu, avec la clé Groq de l'utilisateur.
+fn reading(shell: &Shell, t: &Theme, cx: &mut Context<Shell>) -> Div {
+    let on = shell.state.settings.read_menu;
+    let (name, detail) = if on {
+        ("Lecture des images activée", "L'image du menu est envoyée à Groq, qui la recopie. Rien d'autre n'est envoyé.")
+    } else {
+        (
+            "Le menu est une image ?",
+            "Avec une clé Groq gratuite, Papillon la lit et affiche les plats dans la page Menu. \
+             Seule l'image du menu est envoyée à Groq. Ta clé reste dans le trousseau de ton ordinateur.",
+        )
+    };
+    let buttons = if on {
+        wrap().child(
+            pill("retirer-groq", Some("trash"), "Retirer la clé", false, t)
+                .on_click(cx.listener(|this, _, _, cx| this.remove_groq_key(cx))),
+        )
+    } else {
+        wrap()
+            .child(
+                pill("garder-groq", Some("check"), "Activer la lecture", true, t)
+                    .on_click(cx.listener(|this, _, _, cx| this.save_groq_key(cx))),
+            )
+            .child(
+                pill("creer-groq", Some("link"), "Créer une clé", false, t)
+                    .on_click(|_, _, cx| cx.open_url(groq::KEYS)),
+            )
+    };
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(14.0))
+        .child(
+            div()
+                .child(text(17.0, SEMIBOLD).child(name))
+                .child(text(15.0, MEDIUM).text_color(t.secondary).child(detail)),
+        )
+        .when(!on, |el| el.child(div().max_w(px(620.0)).child(text_field(&shell.groq_key, t, cx))))
+        .child(buttons)
 }
 
 fn updates(shell: &Shell, t: &Theme, cx: &mut Context<Shell>) -> Div {
@@ -472,6 +515,7 @@ fn about(t: &Theme) -> Div {
         "Version PC non officielle, d'après Papillon, l'appli scolaire libre. \
              Tes données restent sur cet ordinateur : Papillon PC ne parle qu'à Pronote, à Alise, à ton ENT \
              et au site de ton établissement si tu y as relié le menu. \
+             Si tu actives la lecture du menu, son image est envoyée à Groq. \
              À l'ouverture, il demande aussi à GitHub s'il existe une nouvelle version. \
              La lecture de Pronote vient des projets libellule et pawnote-lts.",
     ))

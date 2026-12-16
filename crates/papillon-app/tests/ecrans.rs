@@ -350,3 +350,33 @@ fn photo_recadree_en_carre() {
     std::fs::write(&source, "pas une image").unwrap();
     assert!(papillon_app::photo::square(&source, &target).is_err());
 }
+
+#[gpui::test]
+fn menu_lu_sur_une_image(cx: &mut TestAppContext) {
+    use papillon_core::canteen::{Course, Day, Dish, Picture};
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("papillon.db");
+    let (shell, cx) = open(cx, Settings::default(), Some(Store::open(&path).unwrap()));
+    let site = "https://lycee.exemple.fr/cantine";
+    let date = NaiveDate::from_ymd_opt(2026, 12, 15).unwrap();
+    let dish = Dish { course: Course::Main, name: "Lasagnes".into(), allergens: "Lait".into() };
+    shell.update(cx, |s, cx| {
+        s.menu_page.update(cx, |f, cx| f.set_text(site, cx));
+        s.save_menu_page(cx);
+        let day = Day { date, lunch: vec![dish.clone()], dinner: vec![dish] };
+        s.state.canteen.add(site, Picture { hash: "a".into(), days: vec![day] });
+        s.save_canteen();
+        assert_eq!(s.state.page, Page::Section(Section::Menu));
+    });
+    cx.run_until_parked();
+    shell.update(cx, |s, cx| s.go(Page::Section(Section::Home), cx));
+    cx.run_until_parked();
+    let saved = || Store::open(&path).unwrap().load::<papillon_core::canteen::Canteen>("canteen").unwrap();
+    assert!(saved().knows(site, "a"));
+    // Retirer la page efface aussi ses menus
+    shell.update(cx, |s, cx| {
+        s.menu_page.update(cx, |f, cx| f.set_text("", cx));
+        s.save_menu_page(cx);
+    });
+    assert!(!saved().knows(site, "a"));
+}

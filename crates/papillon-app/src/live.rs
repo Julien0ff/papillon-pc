@@ -551,6 +551,7 @@ impl Shell {
             }
         }
         self.save_accounts();
+        self.save_canteen();
         if self.state.accounts.is_empty() {
             self.connect(ServiceKind::Pronote, None, cx);
         }

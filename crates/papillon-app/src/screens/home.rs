@@ -357,7 +357,14 @@ fn quick_access(shell: &Shell, section: Section, t: &Theme, cx: &mut Context<She
     let (name, color) = section_icon(section);
     let entry = shell.state.entries(section).first();
     let unread = shell.state.unread(section);
+    let today = shell.state.today();
+    let days = if section == Section::Menu { shell.state.canteen_days() } else { Vec::new() };
+    let meal = days.iter().find(|d| d.date >= today).map(|d| match (d.date - today).num_days() {
+        0 => d.summary(),
+        _ => format!("{} : {}", dates::day_name(d.date), d.summary()),
+    });
     let detail = match (section, entry) {
+        (Section::Menu, None) if meal.is_some() => meal.unwrap_or_default(),
         (Section::Absences, _) => absences::summary(&shell.state.data.absences),
         (_, None) => "Rien à signaler".to_owned(),
         (Section::Messages, Some(_)) if unread > 0 => {

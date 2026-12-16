@@ -52,16 +52,43 @@ pub fn anchors(html: &str) -> Vec<(String, String)> {
             continue;
         }
         let Some(end) = lower[start..].find('>').map(|i| start + i) else { break };
-        let Some(href) = lower[start..end].find("href=").map(|i| start + i + 5) else { continue };
-        let value = &html[href..end];
-        let value = match value.chars().next() {
-            Some(quote @ ('"' | '\'')) => value[1..].split(quote).next(),
-            _ => value.split_whitespace().next(),
-        };
+        let value = attribute(&html[start..end], "href");
         let label = lower[end..].find("</a").map(|i| plain(&html[end + 1..end + i])).unwrap_or_default();
-        found.extend(value.map(|v| (label, entities(v))));
+        found.extend(value.map(|v| (label, v)));
     }
     found
+}
+
+/// Valeur d'un attribut dans une balise ouvrante.
+fn attribute(tag: &str, name: &str) -> Option<String> {
+    let lower = tag.to_ascii_lowercase();
+    let after = lower.match_indices(name).map(|(i, _)| i).find_map(|i| {
+        // « data-src » n'est pas « src »
+        let alone = lower[..i].ends_with(char::is_whitespace);
+        let rest = tag[i + name.len()..].trim_start();
+        alone.then(|| rest.strip_prefix('=')).flatten()
+    })?;
+    let value = after.trim_start();
+    let value = match value.chars().next()? {
+        quote @ ('"' | '\'') => value[1..].split(quote).next(),
+        _ => value.split_whitespace().next(),
+    };
+    value.map(entities)
+}
+
+/// Adresses des images `<img>` assez grandes pour être un document, d'après la taille écrite dans la page.
+pub fn pictures(html: &str, smallest: u32) -> Vec<String> {
+    let lower = html.to_ascii_lowercase();
+    let tags = lower.match_indices("<img").filter_map(|(start, _)| {
+        let end = lower[start..].find('>')?;
+        Some(&html[start..start + end])
+    });
+    let large = |tag: &&str| {
+        ["width", "height"]
+            .iter()
+            .all(|side| attribute(tag, side).and_then(|v| v.parse::<u32>().ok()).is_some_and(|v| v >= smallest))
+    };
+    tags.filter(large).filter_map(|tag| attribute(tag, "src")).collect()
 }
 
 /// Sites vers lesquels pointe un contenu HTML, quand l'adresse n'est pas déjà écrite dans le texte.
