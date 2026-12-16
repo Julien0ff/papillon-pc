@@ -8,7 +8,8 @@
 
 Papillon PC reprend les idées et l'apparence de [Papillon](https://github.com/PapillonApp/Papillon), l'application scolaire libre pour téléphone, et les adapte au grand écran avec [GPUI](https://crates.io/crates/gpui).
 
-**Projet non officiel.** Il n'est ni fait ni validé par l'équipe de Papillon. Le nom et le logo Papillon leur appartiennent.
+> [!NOTE]
+> **Projet personnel et non officiel**, fait pour moi et quelques amis. Il n'est ni fait, ni validé, ni soutenu par l'équipe de Papillon, à qui appartiennent le nom et le logo Papillon. Pour l'application officielle, sur téléphone, c'est [par ici](https://github.com/PapillonApp/Papillon). Un problème avec Papillon PC ? Il se signale sur ce dépôt, pas chez eux.
 
 ## Ce que fait l'application
 
@@ -65,7 +66,7 @@ Avec l'archive, il faut aussi `webkit2gtk-4.1`. `installer.sh --supprimer` retir
 
 ### Mises à jour
 
-L'application s'installe elle-même sous Windows et avec l'archive Linux, après avoir vérifié l'empreinte du fichier. Avec un paquet `.deb`, `.rpm` ou Arch, et sur Mac, elle ouvre la page de téléchargement. Elle ne voit les versions que si ce dépôt est public.
+L'application s'installe elle-même sous Windows et avec l'archive Linux, après avoir vérifié l'empreinte du fichier. Avec un paquet `.deb`, `.rpm` ou Arch, et sur Mac, elle ouvre la page de téléchargement.
 
 ### Depuis les sources
 
