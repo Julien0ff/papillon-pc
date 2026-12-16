@@ -1,8 +1,12 @@
 //! Ouvre chaque écran et s'en sert comme le ferait quelqu'un, sans affichage.
 
 use chrono::NaiveDate;
-use gpui::{Entity, Focusable, KeyUpEvent, Keystroke, Modifiers, TestAppContext, VisualTestContext, point, px, size};
+use gpui::{
+    Entity, Focusable, KeyUpEvent, Keystroke, Modifiers, Pixels, Point, TestAppContext, VisualTestContext, point, px,
+    size,
+};
 use papillon_app::{
+    frame::BAR,
     live::{Removal, clean_address},
     shell::{Shell, bind_keys},
     state::{AppState, Detail, Page},
@@ -19,11 +23,20 @@ fn open(cx: &mut TestAppContext, settings: Settings, store: Option<Store>) -> (E
     cx.update(bind_keys);
     let now = NaiveDate::from_ymd_opt(2026, 12, 15).unwrap().and_hms_opt(10, 20, 0).unwrap();
     let (shell, cx) = cx.add_window_view(|window, cx| {
-        Shell::new(AppState::new(settings, demo::accounts(), Default::default(), now), store, window, cx)
+        let mut shell =
+            Shell::new(AppState::new(settings, demo::accounts(), Default::default(), now), store, window, cx);
+        // Windows et macOS l'ont toujours : la même disposition partout
+        shell.show_bar = true;
+        shell
     });
-    cx.simulate_resize(size(px(1440.0), px(900.0)));
+    cx.simulate_resize(size(px(1440.0), px(900.0 + BAR)));
     cx.run_until_parked();
     (shell, cx)
+}
+
+/// Un point du contenu, sous la barre de titre.
+fn at(x: f32, y: f32) -> Point<Pixels> {
+    point(px(x), px(y + BAR))
 }
 
 #[gpui::test]
@@ -72,7 +85,7 @@ fn chaque_fond_s_affiche(cx: &mut TestAppContext) {
 fn navigation_au_clavier_et_a_la_souris(cx: &mut TestAppContext) {
     let (shell, cx) = open(cx, Settings::default(), None);
     // Deuxième ligne de la barre latérale : Cours
-    cx.simulate_click(point(px(100.0), px(146.0)), Modifiers::none());
+    cx.simulate_click(at(100.0, 146.0), Modifiers::none());
     shell.update(cx, |s, _| assert_eq!(s.state.page, Page::Section(Section::Courses)));
     cx.simulate_keystrokes(if cfg!(target_os = "macos") { "cmd-," } else { "ctrl-," });
     shell.update(cx, |s, _| assert_eq!(s.state.page, Page::Settings));
@@ -91,7 +104,7 @@ fn tab_puis_entree_ouvre_une_rubrique(cx: &mut TestAppContext) {
 fn curseur_d_heure_a_la_souris_puis_au_clavier(cx: &mut TestAppContext) {
     let (shell, cx) = open(cx, Settings::default(), None);
     // Bout droit du curseur, en bas du paysage
-    cx.simulate_click(point(px(1390.0), px(449.0)), Modifiers::none());
+    cx.simulate_click(at(1390.0, 449.0), Modifiers::none());
     let hour = shell.update(cx, |s, _| s.state.hour());
     assert!(hour > 15.5, "heure après le clic : {hour}");
     shell.update(cx, |s, _| assert!(!s.state.live()));
@@ -109,13 +122,13 @@ fn echap_ferme_le_detail_d_un_cours(cx: &mut TestAppContext) {
     });
     cx.run_until_parked();
     // Un clic au milieu du panneau ne le ferme pas
-    cx.simulate_click(point(px(720.0), px(400.0)), Modifiers::none());
+    cx.simulate_click(at(720.0, 400.0), Modifiers::none());
     shell.update(cx, |s, _| assert!(s.state.detail.is_some()));
     cx.simulate_keystrokes("escape");
     shell.update(cx, |s, _| assert!(s.state.detail.is_none()));
     shell.update(cx, |s, cx| s.change(cx, |s| s.detail = Some(Detail::Course(s.data.courses[0].id.clone()))));
     cx.run_until_parked();
-    cx.simulate_click(point(px(300.0), px(880.0)), Modifiers::none());
+    cx.simulate_click(at(300.0, 880.0), Modifiers::none());
     shell.update(cx, |s, _| assert!(s.state.detail.is_none(), "un clic à côté ferme"));
 }
 
@@ -245,11 +258,11 @@ fn la_souris_parcourt_la_moyenne(cx: &mut TestAppContext) {
     cx.run_until_parked();
     let mut seen = Vec::new();
     for x in [560.0, 900.0, 1370.0] {
-        cx.simulate_mouse_move(point(px(x), px(180.0)), None, Modifiers::none());
+        cx.simulate_mouse_move(at(x, 180.0), None, Modifiers::none());
         seen.push(shell.update(cx, |s, _| s.scrub.expect("une note sous la souris")));
     }
     assert!(seen.is_sorted() && seen[0] < seen[2], "{seen:?}");
-    cx.simulate_mouse_move(point(px(900.0), px(700.0)), None, Modifiers::none());
+    cx.simulate_mouse_move(at(900.0, 700.0), None, Modifiers::none());
     shell.update(cx, |s, _| assert_eq!(s.scrub, None, "la moyenne actuelle revient"));
 }
 
@@ -259,10 +272,10 @@ fn cocher_n_ouvre_pas_le_devoir(cx: &mut TestAppContext) {
     let count = |s: &Shell| s.state.remaining();
     let before = shell.update(cx, |s, _| count(s));
     // La coche de la première tâche, sur l'Accueil
-    cx.simulate_click(point(px(417.0), px(828.0)), Modifiers::none());
+    cx.simulate_click(at(417.0, 828.0), Modifiers::none());
     shell.update(cx, |s, _| assert_eq!((count(s), s.state.detail.is_none()), (before - 1, true)));
     // Le reste de la carte ouvre le texte entier
-    cx.simulate_click(point(px(320.0), px(730.0)), Modifiers::none());
+    cx.simulate_click(at(320.0, 730.0), Modifiers::none());
     shell.update(cx, |s, _| assert!(matches!(s.state.detail, Some(Detail::Task(_)))));
 }
 

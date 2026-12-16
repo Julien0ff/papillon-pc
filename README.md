@@ -35,7 +35,12 @@ Les personnes et les notes de ces images sont inventées.
 | Envoi de messages, pièces jointes | écrits, encore peu essayés |
 | Linux | essayé |
 | Windows, macOS | installateurs préparés, pas encore essayés |
-| ÉcoleDirecte, Skolengo, autres cantines | pas prévus pour l'instant |
+| Enseignement supérieur et sa cantine | prévu pour la rentrée 2028 |
+| ÉcoleDirecte, Skolengo | pas prévus pour l'instant |
+
+### À ne pas oublier
+
+- [ ] **Avant la rentrée 2028** : connecter l'établissement du supérieur (emploi du temps, notes) et son service de restauration. C'est l'étape 4 du [plan](docs/superpowers/specs/2026-12-15-papillon-pc-design.md).
 
 ## Installer
 
